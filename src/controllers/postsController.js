@@ -141,32 +141,32 @@ export const deletePost = async (req, res) => {
 // Gerar PDF dos Posts do usuário
 export const generatePDF = async (req, res) => {
   try {
-
-    // 1. Primeiro: Busque os dados no banco
+    // 1. Busque os dados no banco
     const posts = await prisma.post.findMany({
       where: {
         userId: parseInt(req.userId)
       },
       orderBy: { createdAt: 'asc' }
     });
-
-    // 2. Segundo: Valide se existem dados ANTES de alterar os headers de PDF
+    // 2. Valide se existem dados ANTES de alterar os headers
     if (!posts || posts.length === 0) {
       return res.status(404).json({ error: 'Nenhum post encontrado para este usuário.' });
     }
 
-    // 3. Terceiro: Se passou pela validação, configure os headers para o PDF
+    // 3. Gere o PDF e converta explicitamente para Buffer do Node.js
+    const pdfUint8Array = await generatePDFBuffer(posts);
+    const pdfBuffer = Buffer.from(pdfUint8Array);
+
+    // 4. Configure os headers e envie o binário
+    const nomeArquivo = `posts_${req.user?.name || req.userId || 'usuario'}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename=posts_${req.user.name || 'usuario'}.pdf`);
+    res.setHeader('Content-Disposition', `attachment; filename="${nomeArquivo}"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
 
-    // 4. Quarto: Gere o PDF e envie
-    const pdfBuffer = await generatePDFBuffer(posts);
-    // console.log('generatePdf-pdfBuffer', pdfBuffer);
-
-    return res.send(pdfBuffer);
+    return res.end(pdfBuffer);
 
   } catch (error) {
-    console.error(error);
+    console.error('Erro ao gerar PDF:', error);
     return res.status(500).json({ error: 'Erro ao gerar PDF' });
   }
-}
+};

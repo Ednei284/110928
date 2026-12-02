@@ -18,7 +18,7 @@ const upload = multer({ storage: storage, limits: '50mb' });
 const router = express.Router();
 router.get('/', getPosts);
 router.use(privateLimiter);
-router.get('/generate-pdf', authenticate, generatePDF);
+router.get('/get-pdf', authenticate, generatePDF);
 router.get('/:id', authenticate, getPost);
 router.delete('/:id', authenticate, deletePost);
 router.post('/', authenticate, upload.array('files', 3), createPost);
